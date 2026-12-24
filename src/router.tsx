@@ -1,4 +1,4 @@
-import { Outlet, createHashHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { Outlet, createHashHistory, useRouterState, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -16,6 +16,8 @@ import { NotFoundPage } from '@/pages/not-found'
 
 function Layout() {
   const [ready, setReady] = useState(false)
+  const path = useRouterState({ select: (x) => x.location.pathname })
+  useEffect(() => { document.getElementById('scroller')?.scrollTo({ top: 0 }) }, [path])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const h = CapApp.addListener('backButton', ({ canGoBack }) => { if (canGoBack) window.history.back(); else CapApp.exitApp() })
@@ -26,7 +28,7 @@ function Layout() {
       <Ambient />
       <Splash onDone={() => setReady(true)} />
       <div className={`relative z-10 h-full overflow-y-auto overflow-x-hidden safe-bottom transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`} id="scroller">
-        <Outlet />
+        <div key={path} className="page-in"><Outlet /></div>
       </div>
       <TabBar />
     </>

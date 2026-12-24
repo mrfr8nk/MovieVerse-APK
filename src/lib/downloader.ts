@@ -4,17 +4,17 @@ import { fmtSize } from './api'
 
 interface DlPlugin {
   start(o: { url: string; fileName: string }): Promise<{ id: string }>
-  status(o: { ids: string[] }): Promise<{ items: { id: string; state: string; downloaded?: number; total?: number }[] }>
+  status(o: { ids: string[] }): Promise<{ items: { id: string; state: string; downloaded?: number; total?: number; error?: string; uri?: string }[] }>
   cancel(o: { id: string }): Promise<void>
-  open(o: { id: string }): Promise<void>
+  open(o: { uri: string }): Promise<void>
 }
 const Native = registerPlugin<DlPlugin>('Downloader')
 export const nativeDownloads = Capacitor.isNativePlatform()
 
-export type DlState = 'pending' | 'running' | 'paused' | 'done' | 'failed' | 'missing'
+export type DlState = 'pending' | 'running' | 'paused' | 'done' | 'failed' | 'missing' | 'cancelled'
 export interface Dl {
   id: string; title: string; quality: string; cover?: string; fileName: string
-  state: DlState; downloaded: number; total: number; speed: number; startedAt: number
+  state: DlState; error?: string; uri?: string; downloaded: number; total: number; speed: number; startedAt: number
 }
 
 const store = createStore<{ items: Dl[] }>('mv_downloads_v1', { items: [] })
@@ -35,7 +35,7 @@ export async function startDownload(o: { url: string; title: string; quality: st
 
 export const cancelDownload = async (id: string) => { try { await Native.cancel({ id }) } catch { /* ignore */ } removeDownload(id) }
 export const removeDownload = (id: string) => store.set((s) => ({ items: s.items.filter((d) => d.id !== id) }))
-export const openDownload = (id: string) => Native.open({ id })
+export const openDownload = (uri: string) => Native.open({ uri })
 export const clearDownloads = () => store.set({ items: [] })
 export const fmtSpeed = (bps: number) => (bps > 0 ? `${fmtSize(bps)}/s` : '—')
 
@@ -59,12 +59,12 @@ export function poll() {
           if (prev && now > prev.t) { const inst = ((got - prev.bytes) / (now - prev.t)) * 1000; speed = speed ? speed * 0.6 + inst * 0.4 : inst }
           last.set(d.id, { bytes: got, t: now })
           const total = u.total && u.total > 0 ? u.total : d.total
-          return { ...d, state: u.state as DlState, downloaded: got, total, speed: u.state === 'running' ? Math.max(0, speed) : 0 }
+          return { ...d, state: u.state as DlState, error: u.error || undefined, uri: u.uri || d.uri, downloaded: got, total, speed: u.state === 'running' ? Math.max(0, speed) : 0 }
         }),
       }))
     } catch { /* retry next tick */ }
   }
-  timer = window.setInterval(tickFn, 1000)
+  timer = window.setInterval(tickFn, 600)
   tickFn()
 }
 if (nativeDownloads && active()) poll()

@@ -29,21 +29,21 @@ function DlRow({ d }: { d: Dl }) {
               <div className={cn('h-full rounded-full btn-brand transition-all', d.total === 0 && 'w-1/3 animate-pulse')} style={d.total > 0 ? { width: `${pct}%` } : undefined} />
             </div>
             <p className="mt-1.5 flex justify-between text-[11px] font-semibold text-muted">
-              <span>{d.state === 'pending' ? 'Starting…' : d.state === 'paused' ? 'Waiting for network…' : `${fmtSize(d.downloaded)}${d.total ? ` / ${fmtSize(d.total)}` : ''} · ${Math.round(pct)}%`}</span>
+              <span>{d.state === 'pending' ? 'Connecting…' : d.state === 'paused' ? 'Waiting for network…' : `${fmtSize(d.downloaded)}${d.total ? ` / ${fmtSize(d.total)}` : ''} · ${Math.round(pct)}%`}</span>
               <span className="text-ink">{d.state === 'running' ? fmtSpeed(d.speed) : ''}</span>
             </p>
           </div>
         ) : d.state === 'done' ? (
           <p className="flex items-center gap-1 text-[11px] font-semibold text-ok"><CheckCircle2 className="h-3.5 w-3.5" /> Saved to phone · Downloads/MovieVerse</p>
         ) : (
-          <p className="flex items-center gap-1 text-[11px] font-semibold text-danger"><XCircle className="h-3.5 w-3.5" /> {d.state === 'missing' ? 'File removed' : 'Download failed'}</p>
+          <p className="flex items-center gap-1 text-[11px] font-semibold text-danger"><XCircle className="h-3.5 w-3.5" /> {d.state === 'missing' ? 'Interrupted — start it again' : d.error || 'Download failed'}</p>
         )}
       </div>
       <div className="flex flex-col justify-between">
         <button aria-label={live ? 'Cancel' : 'Remove'} onClick={() => (live ? cancelDownload(d.id) : removeDownload(d.id))} className="press glass flex h-8 w-8 items-center justify-center rounded-full">
           {live ? <X className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
         </button>
-        {d.state === 'done' && <button aria-label="Open" onClick={() => openDownload(d.id).catch(() => {})} className="press btn-brand flex h-8 w-8 items-center justify-center rounded-full"><FolderOpen className="h-4 w-4" /></button>}
+        {d.state === 'done' && d.uri && <button aria-label="Open" onClick={() => openDownload(d.uri ?? '').catch(() => {})} className="press btn-brand flex h-8 w-8 items-center justify-center rounded-full"><FolderOpen className="h-4 w-4" /></button>}
       </div>
     </div>
   )

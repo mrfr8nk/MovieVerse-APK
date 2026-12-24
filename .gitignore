@@ -18,3 +18,4 @@ recheck.cjs
 home.cjs
 mobile.cjs
 agent-data/
+tsconfig.tsbuildinfo

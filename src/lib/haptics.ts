@@ -22,9 +22,9 @@ export function success() {
   else navigator.vibrate?.([12, 40, 12])
 }
 
-/** Global light tap feedback on any button / link. */
+/** Light feedback on real taps only (click fires after a tap, never while scrolling or swiping). */
 export function installGlobalHaptics() {
-  document.addEventListener('pointerdown', (e) => {
+  document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement | null)?.closest('button, a, [role="button"], [data-tap]')
     if (el && !el.hasAttribute('data-no-haptic')) tick()
   }, { passive: true })

@@ -135,6 +135,7 @@ export function WatchPage() {
         <video ref={videoRef} controls playsInline poster={m.cover?.url} className="aspect-video w-full bg-black"
           onWaiting={() => setBuffering(true)} onPlaying={() => setBuffering(false)} onCanPlay={() => setBuffering(false)}
           onError={() => setFailed(true)}
+          onEnded={() => { if (isSeries && episode < epCount) setEpisode(episode + 1) }}
           onTimeUpdate={(e) => { const v = e.currentTarget; if (Date.now() - lastSave.current > 5000) { lastSave.current = Date.now(); saveProgress(m, v.currentTime, v.duration, season, episode) } }} />
         {(buffering && src && !failed) && <div className="pointer-events-none absolute inset-0 flex items-center justify-center"><Loader2 className="h-9 w-9 animate-spin text-white/90" /></div>}
         {!src && !noStream && <div className="shimmer absolute inset-0 flex items-center justify-center"><p className="relative z-10 text-sm font-semibold text-muted">Finding the best stream…</p></div>}
