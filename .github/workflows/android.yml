@@ -1,0 +1,89 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install and build web app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/movieverse.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KS"
+          else
+            # No secrets configured: make a throwaway key so the APK is still installable.
+            STORE_PASS="movieverse-ci"; KEY_PASS="movieverse-ci"; KEY_ALIAS="movieverse"
+            keytool -genkeypair -v -keystore "$KS" -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=MovieVerse, O=MrFrank, C=ZW"
+          fi
+          {
+            echo "MV_KEYSTORE=$KS"
+            echo "MV_STORE_PASS=$STORE_PASS"
+            echo "MV_KEY_ALIAS=$KEY_ALIAS"
+            echo "MV_KEY_PASS=$KEY_PASS"
+            echo "MV_VERSION_CODE=$GITHUB_RUN_NUMBER"
+            echo "MV_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/*.apk out/MovieVerse-release.apk
+          cp android/app/build/outputs/apk/debug/*.apk out/MovieVerse-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MovieVerse-apk
+          path: out/*.apk
+
+      - name: Publish GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
