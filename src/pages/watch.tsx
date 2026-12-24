@@ -2,18 +2,20 @@ import { useParams, useRouter } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js'
-import { ArrowLeft, Bookmark, Download, Loader2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Bookmark, Download, Loader2, TriangleAlert, Check } from 'lucide-react'
 import { Skeleton, ErrorBox } from '@/components/ui/loading'
 import { itemDetails, media, streamQuality, fmtSize, type DownloadEntry, type StreamEntry } from '@/lib/api'
 import { hostifyMatch, pickOffer, resolveOffer, onHostifyKeyChange, hasHostifyKey, type HostifyMatch } from '@/lib/hostify'
 import { getProgress, isSaved, saveProgress, toggleSaved, useSaved } from '@/lib/library'
 import { settings } from '@/lib/settings'
 import { success } from '@/lib/haptics'
+import { startDownload } from '@/lib/downloader'
+import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
 
 interface Source { label: string; url: string; isHls: boolean }
 
-/** Player: Hostify stream first (matched by title), MovieBox streams as alternates. Resumes where you left off. */
+/** Player: Hostify stream first (matched by title), extra qualities as alternates. Resumes where you left off. */
 export function WatchPage() {
   const { id } = useParams({ from: '/watch/$id' })
   const router = useRouter()
@@ -51,7 +53,7 @@ export function WatchPage() {
     Promise.allSettled([resolveOffer(offer, 'stream', hf.hostifyId), resolveOffer(offer, 'download', hf.hostifyId)]).then(([s, d]) => {
       if (!alive) return
       setHfRes({
-        stream: s.status === 'fulfilled' ? { label: 'Hostify · Best', url: s.value.url, isHls: s.value.isHls } : undefined,
+        stream: s.status === 'fulfilled' ? { label: 'MovieVerse · Best', url: s.value.url, isHls: s.value.isHls } : undefined,
         download: d.status === 'fulfilled' ? d.value.url : undefined,
         busy: false,
       })
@@ -70,6 +72,7 @@ export function WatchPage() {
     })
     return out
   }, [hfRes.stream, mbStreams])
+  const [dlMsg, setDlMsg] = useState('')
   const [sel, setSel] = useState(0)
   useEffect(() => setSel(0), [hfRes.stream, season, episode])
   const src = sources[sel]
@@ -110,6 +113,9 @@ export function WatchPage() {
   if (error || !data || !m) return <div className="px-4 pt-4">{back}<ErrorBox message="Couldn't load this title." onRetry={() => refetch()} /></div>
 
   const saved = isSaved(m.subjectId)
+  const dl = (url: string, quality: string, size?: number) => {
+    startDownload({ url, title: m.title + (isSeries ? ` S${season}E${episode}` : ''), quality, cover: m.cover?.url, size }).then(() => { success(); setDlMsg(`Downloading ${quality}…`); setTimeout(() => setDlMsg(''), 4000) }).catch(() => setDlMsg('Could not start download'))
+  }
   const mbDownloads: DownloadEntry[] = mb.data?.downloads?.data?.downloads ?? []
   const noStream = !hfRes.busy && !mb.isLoading && sources.length === 0
   const epCount = Number(seasons.find((s) => s.se === season)?.maxEp ?? 0)
@@ -167,16 +173,21 @@ export function WatchPage() {
       <section className="mt-5">
         <h2 className="mb-3 font-display text-base font-bold">Downloads</h2>
         <div className="space-y-2">
-          {hfRes.download && <a href={hfRes.download} target="_blank" rel="noreferrer" className="press glass flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold"><span className="inline-flex items-center gap-2"><Download className="h-4 w-4 text-brand" />Best quality</span><span className="text-xs text-muted">Hostify</span></a>}
+          {hfRes.download && <button onClick={() => dl(hfRes.download!, 'Best')} className="press glass flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold"><span className="inline-flex items-center gap-2"><Download className="h-4 w-4 text-brand" />Best quality</span><span className="text-xs text-muted">MovieVerse</span></button>}
           {mbDownloads.map((d, i) => (
-            <a key={i} href={d.url} target="_blank" rel="noreferrer" className="press glass flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold">
+            <button key={i} onClick={() => dl(d.url, streamQuality(d), Number(d.size) || undefined)} className="press glass flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold">
               <span className="inline-flex items-center gap-2"><Download className="h-4 w-4 text-brand" />{streamQuality(d)}{d.size ? ` · ${fmtSize(d.size)}` : ''}</span>
-              <span className="text-xs text-muted">{d.source || d.host || 'MovieBox'}</span>
-            </a>
+              <span className="text-xs text-muted">MovieVerse</span>
+            </button>
           ))}
           {!hfRes.download && mbDownloads.length === 0 && <p className="text-sm text-muted">{mb.isLoading ? 'Loading…' : 'No downloads available.'}</p>}
         </div>
       </section>
+      {dlMsg && (
+        <Link to="/saved" search={{ tab: 'downloads' }} className="glass glass-strong enter fixed inset-x-4 bottom-28 z-50 mx-auto flex max-w-sm items-center justify-between rounded-full px-5 py-3 text-sm font-semibold">
+          <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-ok" />{dlMsg}</span><span className="text-brand">View</span>
+        </Link>
+      )}
     </div>
   )
 }

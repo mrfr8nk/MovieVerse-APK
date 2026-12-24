@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Check, Eye, EyeOff, Film, KeyRound, Palette, Trash2, Vibrate } from 'lucide-react'
+import { Bell, Check, Code2, Eye, EyeOff, Film, Globe, KeyRound, Palette, Trash2, Vibrate } from 'lucide-react'
 import { Container, PageHeader } from '@/components/ui/section'
 import { ACCENTS, applySettings, settings, type Theme } from '@/lib/settings'
 import { clearHistory, clearSaved } from '@/lib/library'
@@ -65,7 +65,7 @@ export function SettingsPage() {
       </Card>
 
       <Card title="Streaming source" icon={<KeyRound className="h-4 w-4" />}>
-        <p className="mb-3 text-xs text-muted">A built-in Hostify key is active. Paste your own key to override it.</p>
+        <p className="mb-3 text-xs text-muted">A built-in streaming key is active. Paste your own key to override it.</p>
         <div className="glass flex items-center gap-2 rounded-full px-4">
           <input type={show ? 'text' : 'password'} value={key} onChange={(e) => setKey(e.target.value)} placeholder="x-api-key" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted" />
@@ -83,7 +83,29 @@ export function SettingsPage() {
         {done && done !== 'Key saved' && <p className="mt-3 text-xs font-semibold text-ok">{done} ✓</p>}
       </Card>
 
-      <p className="pb-4 pt-2 text-center text-xs text-muted">{site.name} · built by {site.author} · {site.web}</p>
+      <Card title="About the developer" icon={<Code2 className="h-4 w-4" />}>
+        <div className="flex items-center gap-4">
+          <span className="btn-brand flex h-16 w-16 shrink-0 items-center justify-center rounded-full font-display text-2xl font-extrabold">DM</span>
+          <div className="min-w-0">
+            <p className="font-display text-lg font-extrabold leading-tight">Darrell Mucheri</p>
+            <p className="text-xs text-muted">Software developer · Harare, Zimbabwe</p>
+          </div>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-muted">
+          I build apps, AI products and brands. I'm the founder of <b className="text-ink">Fundo AI</b>, an AI study platform on WhatsApp and the web, and of <b className="text-ink">Synapex Developers</b>.
+          MovieVerse is built with React, Capacitor and a lot of glass.
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          {[['Portfolio', 'darrellmucheri.com'], ['Frank SSH & more', 'mrfrankofc.com'], ['Fundo AI', 'fundoai.synapex.co.zw']].map(([label, host]) => (
+            <a key={host} href={`https://${host}`} target="_blank" rel="noreferrer" className="press glass flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold">
+              <span className="inline-flex items-center gap-2"><Globe className="h-4 w-4 text-brand" />{label}</span><span className="text-xs text-muted">{host}</span>
+            </a>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-muted">{site.name} v{site.version} · Android · Capacitor · React 19</p>
+      </Card>
+
+      <p className="pb-4 pt-2 text-center text-xs text-muted">{site.name} · built by Darrell Mucheri</p>
     </Container>
   )
 }

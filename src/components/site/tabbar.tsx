@@ -7,7 +7,7 @@ const tabs = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/browse', label: 'Browse', icon: Compass },
   { to: '/trending', label: 'Hot', icon: Flame },
-  { to: '/saved', label: 'Saved', icon: Bookmark },
+  { to: '/saved', label: 'Library', icon: Bookmark },
   { to: '/settings', label: 'More', icon: Settings },
 ] as const
 
@@ -21,7 +21,7 @@ export function TabBar() {
         {tabs.map(({ to, label, icon: Icon }) => {
           const on = active(to)
           return (
-            <Link key={to} to={to} aria-label={label} className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full">
+            <Link key={to} to={to} search={to === '/saved' ? { tab: 'list' } : to === '/browse' ? { q: '', type: 'MOVIES' } : undefined} aria-label={label} className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full">
               {on && <motion.span layoutId="tab-pill" className="glass glass-tint absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
               <Icon className={cn('relative h-[21px] w-[21px] transition-colors', on ? 'text-ink' : 'text-muted')} strokeWidth={on ? 2.4 : 2} />
               <span className={cn('relative text-[10px] font-semibold tracking-wide transition-colors', on ? 'text-ink' : 'text-muted')}>{label}</span>

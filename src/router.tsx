@@ -40,7 +40,7 @@ const searchRoute = createRoute({
 })
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage })
 const trendingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/trending', component: TrendingPage })
-const savedRoute = createRoute({ getParentRoute: () => rootRoute, path: '/saved', component: SavedPage })
+const savedRoute = createRoute({ getParentRoute: () => rootRoute, path: '/saved', component: SavedPage, validateSearch: (s: Record<string, unknown>) => ({ tab: s.tab === 'downloads' ? 'downloads' : 'list' }) })
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage })
 const detailsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/title/$id', component: DetailsPage })
 const watchRoute = createRoute({ getParentRoute: () => rootRoute, path: '/watch/$id', component: WatchPage })
