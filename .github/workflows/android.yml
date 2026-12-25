@@ -27,20 +27,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Set up Android SDK
-        run: |
-          # android-actions/setup-android@v3 is broken on current runners
-          # (calls `sdkmanager tools`, which no longer exists).
-          # Use the pre-installed Android SDK on the GitHub runner image.
-          echo "ANDROID_HOME=${ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
-          # Accept licenses & install missing packages
-          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            --licenses --all 2>/dev/null || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "platform-tools"
+      - uses: android-actions/setup-android@v3
 
       - name: Install and build web app
         run: |
