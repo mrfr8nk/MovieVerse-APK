@@ -17,6 +17,7 @@ export const settings = createStore('mv_settings_v1', {
   theme: 'dark' as Theme,
   haptics: true,
   autoplay: true,
+  notifications: true,
 })
 
 export function applySettings() {

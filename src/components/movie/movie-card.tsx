@@ -1,14 +1,17 @@
 import { Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { Star } from 'lucide-react'
-import type { MovieItem } from '@/lib/api'
+import { itemDetails, type MovieItem } from '@/lib/api'
 import { Img } from '@/components/ui/img-fade'
 import { cn } from '@/lib/cn'
 
 export function MovieCard({ item, className, rank }: { item: MovieItem; className?: string; rank?: number }) {
+  const qc = useQueryClient()
+  const warm = () => { qc.prefetchQuery({ queryKey: ['details', item.subjectId], queryFn: () => itemDetails(item.subjectId, undefined) }) }
   const year = item.releaseDate ? item.releaseDate.slice(0, 4) : ''
   const rating = item.imdbRatingValue ? Number(item.imdbRatingValue) : 0
   return (
-    <Link to="/title/$id" params={{ id: item.subjectId }} aria-label={item.title}
+    <Link to="/title/$id" params={{ id: item.subjectId }} aria-label={item.title} onTouchStart={warm} onMouseEnter={warm}
       className={cn('press group relative block w-[8.4rem] shrink-0 snap-start sm:w-40', className)}>
       <div className="glass relative aspect-[2/3] overflow-hidden rounded-2xl p-0">
         <Img src={item.cover?.url} alt={item.title} className="absolute inset-0 rounded-2xl" />

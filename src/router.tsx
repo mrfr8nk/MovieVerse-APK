@@ -2,6 +2,7 @@ import { Outlet, createHashHistory, useRouterState, createRootRoute, createRoute
 import { useEffect, useState } from 'react'
 import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { WifiOff } from 'lucide-react'
 import { Ambient } from '@/components/site/ambient'
 import { Splash } from '@/components/site/splash'
 import { TabBar } from '@/components/site/tabbar'
@@ -14,7 +15,18 @@ import { DetailsPage } from '@/pages/details'
 import { WatchPage } from '@/pages/watch'
 import { NotFoundPage } from '@/pages/not-found'
 
+function useOnline() {
+  const [on, setOn] = useState(navigator.onLine)
+  useEffect(() => {
+    const a = () => setOn(true), b = () => setOn(false)
+    window.addEventListener('online', a); window.addEventListener('offline', b)
+    return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) }
+  }, [])
+  return on
+}
+
 function Layout() {
+  const online = useOnline()
   const [ready, setReady] = useState(false)
   const path = useRouterState({ select: (x) => x.location.pathname })
   useEffect(() => { document.getElementById('scroller')?.scrollTo({ top: 0 }) }, [path])
@@ -30,6 +42,7 @@ function Layout() {
       <div className={`relative z-10 h-full overflow-y-auto overflow-x-hidden safe-bottom transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`} id="scroller">
         <div key={path} className="page-in"><Outlet /></div>
       </div>
+      {!online && <div className="offline-pill glass glass-strong enter flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold"><WifiOff className="h-3.5 w-3.5 text-amber-400" /> Offline · showing saved content</div>}
       <TabBar />
     </>
   )

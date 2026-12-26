@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/loading'
 import { cn } from '@/lib/cn'
 
 export function HeroSkeleton() {
-  return <div className="px-4 pt-4 md:px-8"><Skeleton className="h-[26rem] w-full rounded-[2rem] md:h-[30rem]" /></div>
+  return <div className="-mt-[6.25rem]"><Skeleton className="h-[36rem] w-full rounded-none rounded-b-[2.5rem] md:h-[40rem]" /></div>
 }
 
 /**
@@ -31,9 +31,9 @@ export function Hero({ items }: { items: MovieItem[] }) {
   const go = (d: number) => setI((x) => (x + d + list.length) % list.length)
 
   return (
-    <div className="px-4 pt-4 md:px-8">
+    <div className="-mt-[6.25rem]">
       <div
-        className="relative h-[26rem] overflow-hidden rounded-[2rem] border border-white/15 bg-surface-2 shadow-2xl md:h-[30rem]"
+        className="relative h-[36rem] overflow-hidden rounded-b-[2.5rem] bg-surface-2 shadow-2xl md:h-[40rem]"
         onTouchStart={(e) => { startX.current = e.touches[0].clientX }}
         onTouchEnd={(e) => {
           if (startX.current == null) return
@@ -44,11 +44,11 @@ export function Hero({ items }: { items: MovieItem[] }) {
       >
         {list.map((s, k) => (
           <img key={s.subjectId} src={s.cover?.url} alt="" draggable={false} aria-hidden
-            className={cn('pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700', k === idx ? 'opacity-100' : 'opacity-0')} />
+            className={cn('pointer-events-none absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700', k === idx ? 'opacity-100' : 'opacity-0')} />
         ))}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-black/45" />
 
-        <div key={m.subjectId} className="enter absolute inset-x-0 bottom-0 z-20 p-5 md:p-8">
+        <div key={m.subjectId} className="enter absolute inset-x-0 bottom-0 z-20 p-5 pb-7 md:p-8">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-white/85">
             <span className="rounded-full bg-white/20 px-2.5 py-1">{m.subjectType === 2 ? 'Series' : 'Movie'}</span>
             {m.releaseDate && <span>{m.releaseDate.slice(0, 4)}</span>}

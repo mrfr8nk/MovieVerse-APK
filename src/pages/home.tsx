@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Play, Search } from 'lucide-react'
+import { Play } from 'lucide-react'
+import { TopBar, type Chip } from '@/components/site/topbar'
+import { scheduleFeed, askedOnce, markAsked, ensurePermission } from '@/lib/notify'
+import { settings } from '@/lib/settings'
 import { Hero, HeroSkeleton } from '@/components/movie/hero'
 import { Shelf, ShelfSkeleton } from '@/components/movie/shelf'
 import { ErrorBox } from '@/components/ui/loading'
 import { Img } from '@/components/ui/img-fade'
 import { homepage, trending, type MovieItem } from '@/lib/api'
-import { continueWatching, useHistory } from '@/lib/library'
-import { site } from '@/site'
+import { continueWatching, useHistory, useSaved } from '@/lib/library'
 
-const GENRES = ['Action', 'Comedy', 'Horror', 'Romance', 'Sci-Fi', 'Thriller', 'Animation', 'Drama', 'Anime', 'Crime']
 
 type Op = { title: string; banner?: { items: { subject: MovieItem | null }[] }; subjects?: (MovieItem | null)[] }
 const shelfItems = (o: Op) => (o.banner?.items?.length ? o.banner.items.map((x) => x.subject) : o.subjects ?? []).filter((x): x is MovieItem => !!x && !!x.cover?.url)
@@ -19,35 +21,38 @@ export function HomePage() {
   const { data: home, isLoading, error, refetch } = useQuery({ queryKey: ['home'], queryFn: homepage, staleTime: 5 * 60_000 })
   const { data: trends } = useQuery({ queryKey: ['trending', 30], queryFn: () => trending(30), staleTime: 5 * 60_000 })
   const hist = continueWatching(useHistory())
+  const mine = useSaved().items
+  const [chip, setChip] = useState<Chip>('all')
+  const keep = (x: MovieItem) => chip === 'all' || (chip === 'series' ? x.subjectType === 2 : x.subjectType !== 2)
+
+  // first launch: ask for notification permission; then keep the next two weeks of nudges scheduled with fresh titles
+  const trendList = trends?.subjectList
+  useEffect(() => {
+    if (!trendList?.length) return
+    const run = async () => {
+      if (!askedOnce()) { markAsked(); if (!(await ensurePermission())) settings.set({ notifications: false }) }
+      scheduleFeed(trendList)
+    }
+    run()
+  }, [trendList])
 
   const ops = (home?.operatingList ?? []) as Op[]
   const banner = ops.find((o) => o.banner?.items?.length)
-  const heroItems = banner ? shelfItems(banner) : (home?.topPickList ?? []).filter((x) => x.cover?.url)
+  const heroAll = banner ? shelfItems(banner) : (home?.topPickList ?? []).filter((x) => x.cover?.url)
+  const heroItems = heroAll.filter(keep).length >= 2 ? heroAll.filter(keep) : heroAll
   const seen = new Set<string>(heroItems.map((x) => norm(x.title)))
   const shelves = ops.filter((o) => o !== banner).map((o) => ({
     title: o.title,
-    items: shelfItems(o).filter((x) => { const k = norm(x.title); if (seen.has(k)) return false; seen.add(k); return true }),
+    items: shelfItems(o).filter(keep).filter((x) => { const k = norm(x.title); if (seen.has(k)) return false; seen.add(k); return true }),
   })).filter((s) => s.items.length > 2)
 
   return (
     <div className="pb-4">
-      <div className="flex items-center justify-between px-4 pt-5 md:px-8">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Welcome to</p>
-          <h1 className="font-display text-2xl font-extrabold"><span className="text-gradient">{site.name}</span></h1>
-        </div>
-        <Link to="/browse" search={{ q: '', type: 'MOVIES' }} aria-label="Search" className="press glass flex h-11 w-11 items-center justify-center rounded-full"><Search className="h-5 w-5" /></Link>
-      </div>
+      <TopBar chip={chip} onChip={setChip} />
 
       {isLoading ? <HeroSkeleton /> : heroItems.length > 0 && <Hero items={heroItems} />}
 
-      <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto px-4 pb-1 md:px-8">
-        {GENRES.map((g) => (
-          <Link key={g} to="/browse" search={{ q: g, type: 'MOVIES' }} className="press glass shrink-0 rounded-full px-4 py-2 text-xs font-semibold">{g}</Link>
-        ))}
-      </div>
-
-      <div className="mt-7">
+      <div className="mt-6">
         {hist.length > 0 && (
           <section className="mb-9 enter">
             <h2 className="mb-3 px-4 font-display text-lg font-bold md:px-8">Continue watching</h2>
@@ -71,7 +76,8 @@ export function HomePage() {
           <ErrorBox message="Couldn't reach the catalogue. Check your connection." onRetry={() => refetch()} />
         ) : (
           <>
-            <Shelf title="Top 10 today" items={(trends?.subjectList ?? []).filter((x) => x.cover?.url).slice(0, 10)} ranked action={{ label: 'See all', to: '/trending' }} />
+            {mine.length > 0 && chip === 'all' && <Shelf title="My list" items={mine} action={{ label: 'See all', to: '/saved' }} />}
+            <Shelf title="Top 10 today" items={(trends?.subjectList ?? []).filter((x) => x.cover?.url).filter(keep).slice(0, 10)} ranked action={{ label: 'See all', to: '/trending' }} />
             {shelves.map((s) => <Shelf key={s.title} title={s.title} items={s.items} />)}
           </>
         )}

@@ -5,6 +5,9 @@ import { ACCENTS, applySettings, settings, type Theme } from '@/lib/settings'
 import { clearHistory, clearSaved } from '@/lib/library'
 import { getHostifyKey, persistHostifyKey, setHostifyKey } from '@/lib/hostify'
 import { impact, success } from '@/lib/haptics'
+import { cancelFeed, ensurePermission, scheduleFeed, testNotification } from '@/lib/notify'
+import { useQueryClient } from '@tanstack/react-query'
+import type { MovieItem } from '@/lib/api'
 import { site } from '@/site'
 import { cn } from '@/lib/cn'
 
@@ -31,6 +34,7 @@ function Toggle({ on, onChange, label, hint, icon }: { on: boolean; onChange: (v
 
 export function SettingsPage() {
   const s = settings.use()
+  const qc = useQueryClient()
   const [key, setKey] = useState(getHostifyKey())
   const [show, setShow] = useState(false)
   const [done, setDone] = useState('')
@@ -61,6 +65,12 @@ export function SettingsPage() {
 
       <Card title="Experience" icon={<Film className="h-4 w-4" />}>
         <Toggle on={s.haptics} onChange={(v) => { update({ haptics: v }); if (v) impact('medium') }} label="Haptic feedback" hint="Subtle vibration on taps" icon={<Vibrate className="h-5 w-5 text-brand" />} />
+        <Toggle on={s.notifications} onChange={async (v) => {
+          if (v && !(await ensurePermission())) { flash('Allow notifications in Android settings'); return }
+          update({ notifications: v })
+          if (v) { const t = qc.getQueryData<{ subjectList: MovieItem[] }>(['trending', 30]); if (t) scheduleFeed(t.subjectList) } else cancelFeed()
+        }} label="Discover notifications" hint="Twice a day: what's trending and worth watching" icon={<Bell className="h-5 w-5 text-brand" />} />
+        {s.notifications && <button onClick={async () => { const t = qc.getQueryData<{ subjectList: MovieItem[] }>(['trending', 30]); flash((await testNotification(t?.subjectList?.[0]?.title)) ? 'Test sent — arrives in 3s' : 'Notifications blocked') }} className="press glass mb-1 ml-8 rounded-full px-4 py-1.5 text-[11px] font-bold">Send test notification</button>}
         <Toggle on={s.autoplay} onChange={(v) => update({ autoplay: v })} label="Autoplay" hint="Start playing as soon as a title opens" icon={<Bell className="h-5 w-5 text-brand" />} />
       </Card>
 
